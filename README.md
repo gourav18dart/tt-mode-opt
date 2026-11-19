@@ -82,9 +82,8 @@ Instead of retaining only a single candidate path ($K=1$), Beam Search maintains
 
 ## 4. Empirical Evaluation
 
-For a consolidated comparison of all saved benchmark runs, rank-validation
-notes, presentation-ready conclusions, and anticipated Q&A, see
-[PRESENTATION_RESULTS_FAQ.md](./PRESENTATION_RESULTS_FAQ.md).
+For saved benchmark outputs and project findings, see the files in
+[experiments/results/](./experiments/results/).
 
 ### 4.1 100-Trial Python/Teneva TT-Cross Benchmark ($N=20$)
 
@@ -109,7 +108,8 @@ Teneva TT-cross selected each ordering ($\delta=10^{-4}$). The final ordering's 
 
 *\*The paper's reported Table I average and the Python results are not directly comparable: the paper does not publish its Q matrix or seeds, uses MATLAB TT-Toolbox, and our varying-Q generator differs from its stated entry-generation procedure. The 100-trial Python result uses independently generated Q matrices, not one fixed problem instance.*
 
-See [PRESENTATION_RESULTS_FAQ.md](./PRESENTATION_RESULTS_FAQ.md) for all saved benchmark comparisons, confidence intervals, limitations, and presentation Q&A.
+See the saved benchmark files in [experiments/results/](./experiments/results/)
+for the underlying trial data.
 
 ### TT-Cross Package Comparison
 
@@ -136,7 +136,7 @@ TTpy's average runtime was 61.1% lower for greedy and 59.0% lower for beam searc
 - **Beam lower exact maximum rank** in 13 trials, tied in 84, and higher in 3. The exact-rank win trials are `[3, 7, 12, 13, 16, 24, 26, 47, 53, 63, 71, 80, 96]`; the losses are `[0, 2, 59]`.
 - **Paired sign test** on the 16 non-tied trials: $p=0.021$. This is evidence for this benchmark sample, not proof of universal superiority.
 - **Validation limitation**: this varying-Q result file does not record held-out errors. Do not attribute the fixed-Q Teneva held-out errors shown elsewhere to these 100 trials.
-- Raw trial data: [table1_100trials_reproduction.json](./experiments/results/table1_100trials_reproduction.json); exact-rank audit and presentation guidance: [PRESENTATION_RESULTS_FAQ.md](./PRESENTATION_RESULTS_FAQ.md).
+- Raw trial data: [table1_100trials_reproduction.json](./experiments/results/table1_100trials_reproduction.json).
 
 ---
 
@@ -187,7 +187,7 @@ TT_decomposition/
 │   ├── algorithms.py         # Alg 1 (tt_svd), Alg 3 (tt_svd_opt), Alg 4 (tt_cross_opt), and Beam Search
 │   └── models.py             # Paper-consistent quadratic form generators (Gaussian below diagonal)
 ├── tests/
-│   └── test_correctness.py   # 6 automated unit tests validating SVD, rounding, K=1 match, and optimization
+│   └── test_correctness.py   # 7 unit tests for SVD, rounding, ordering, and TT-cross
 ├── experiments/
 │   ├── run_table1_reproduction.py     # Checkpointed TT-cross benchmark with held-out error evaluation
 │   ├── run_analytical_oracle_study.py # 1000-trial analytical rank oracle study (N=20)
@@ -202,7 +202,6 @@ TT_decomposition/
 │       ├── ttcross_ttpy_benchmark_results.json # N=8 TTpy TT-cross results
 │       └── tt_package_comparison.json          # Paired package comparison and deltas
 ├── requirements.txt          # Dependencies (numpy, scipy, teneva, TTpy)
-├── EXPLANATION_AND_DEFENSE_GUIDE.md  # Comprehensive project report and viva defense guide
 └── README.md
 ```
 
@@ -211,15 +210,36 @@ TT_decomposition/
 ## 6. Execution Instructions
 
 ### 6.1 Installation
-Install dependencies:
-```bash
-pip install -r requirements.txt
+
+Python 3.12 was used to verify the project. From the repository root, create a
+virtual environment and install the dependencies.
+
+**Windows PowerShell**
+```powershell
+py -3.12 -m venv venv
+.\venv\Scripts\Activate.ps1
+.\venv\Scripts\python.exe -m pip install --upgrade pip
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-### 6.2 Run Automated Test Suite
-Executes 6 unit tests validating exact reconstruction, TT-rounding fidelity, Algorithm 3, K=1 exact equivalence, and TT-cross optimization:
+**macOS / Linux**
 ```bash
-python tests/test_correctness.py
+python3.12 -m venv venv
+source venv/bin/activate
+venv/bin/python -m pip install --upgrade pip
+venv/bin/python -m pip install -r requirements.txt
+```
+
+The requirements include TTpy from its upstream Git repository, so Git and
+network access are needed during installation. The commands below assume the
+virtual environment is activated. To avoid activation, replace `python` with
+`.\venv\Scripts\python.exe` on Windows or `venv/bin/python` on macOS/Linux.
+
+### 6.2 Run Automated Test Suite
+Executes all 7 unit tests, including exact reconstruction, TT-rounding,
+mode-ordering, and both Teneva and TTpy TT-cross checks:
+```bash
+python -m unittest discover -s tests -v
 ```
 
 ### 6.3 Run Paired Teneva/TTpy TT-Cross Comparison ($N=8$)
@@ -231,12 +251,13 @@ python experiments/run_tt_package_comparison.py --trials 5 --beam-width 3
 ### 6.4 Run TT-Cross Benchmark ($N=20$ Modes, Checkpointed)
 Executes the parallel black-box TT-cross benchmark with held-out test evaluation:
 ```bash
-# Run 20-trial pilot benchmark
+# Run a 20-trial pilot benchmark
 python experiments/run_table1_reproduction.py --trials 20 --workers 10
 
-# Run full 100-trial benchmark
+# Run a 100-trial benchmark
 python experiments/run_table1_reproduction.py --trials 100 --workers 10
 ```
+This command uses Teneva. For the separate TTpy benchmark, use Section 6.6.
 
 ### 6.5 Run Analytical Oracle Study ($N=20$, 1,000 Trials)
 Evaluates algebraic permutation ranks across 1,000 trials:
@@ -252,8 +273,7 @@ when a candidate is non-finite or inaccurate. The run records TTpy version,
 accepted settings, retries, and validation errors. The pre-existing unvalidated
 result file is intentionally not reused:
 ```bash
-python experiments/run_ttpy_dmrg_table1.py --trials 100 --workers 10 \
-  --output experiments/results/table1_100trials_ttpy_dmrg_cross_validated.json
+python experiments/run_ttpy_dmrg_table1.py --trials 100 --workers 10 --output experiments/results/table1_100trials_ttpy_dmrg_cross_validated.json
 ```
 
 ### 6.7 Run Dense Full-Tensor Benchmark ($N=8$, 50 Trials)
